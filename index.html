@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <title>بازی دریای دانایی</title>
+    <style>
+        body, html { margin: 0; padding: 0; height: 100%; overflow: hidden; font-family: Tahoma, sans-serif; }
+        
+        /* پس‌زمینه فانتزی */
+        .ocean-bg {
+            position: fixed; width: 100%; height: 100%;
+            background: linear-gradient(to bottom, #00d2ff, #3a7bd5);
+            z-index: -1;
+        }
+        .fish { position: absolute; font-size: 40px; animation: swim 10s linear infinite; }
+        .seaweed { position: absolute; bottom: 0; font-size: 60px; }
+        @keyframes swim { 0% { left: -10%; } 100% { left: 110%; } }
+
+        /* لایه بازی */
+        .game-container {
+            display: flex; flex-direction: column; height: 100vh; padding: 10px;
+            box-sizing: border-box;
+        }
+        .header { text-align: center; color: white; text-shadow: 2px 2px 4px #000; margin-bottom: 10px; }
+        
+        .board { 
+            display: flex; gap: 10px; flex: 1; overflow-y: auto;
+            background: rgba(255, 255, 255, 0.2); /* کمی شفاف تا پس‌زمینه معلوم باشد */
+            border-radius: 15px; padding: 10px;
+        }
+        .panel { flex: 1; display: flex; flex-direction: column; gap: 8px; }
+        
+        .bubble {
+            background: #fff; border: 2px solid #007bff; padding: 10px; border-radius: 50px;
+            text-align: center; cursor: pointer; transition: 0.3s; box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+        }
+        .bubble.selected { background: #ffeb3b; border-color: #f57c00; }
+        .bubble.popped { visibility: hidden; }
+
+        #message { text-align: center; font-size: 24px; color: yellow; margin-top: 10px; font-weight: bold; }
+    </style>
+</head>
+<body>
+
+<div class="ocean-bg">
+    <div class="fish" style="top: 20%; animation-duration: 12s;">🐠</div>
+    <div class="fish" style="top: 50%; animation-duration: 15s;">🐟</div>
+    <div class="seaweed" style="left: 10%;">🌿</div>
+    <div class="seaweed" style="right: 10%;">🌿</div>
+</div>
+
+<div class="game-container">
+    <div class="header">
+        <h3>بازی دریای دانایی</h3>
+        <p style="font-size: 0.8em;">اول کلمه یا معنی را انتخاب کن، فرقی ندارد!</p>
+    </div>
+    
+    <div class="board">
+        <div class="panel" id="words-panel"></div>
+        <div class="panel" id="meanings-panel"></div>
+    </div>
+    <div id="message"></div>
+</div>
+
+<script>
+    const data = [
+        ["خلق", "مردم"], ["پرستیدن", "عبادت کردن"], ["سپاس داری", "شکر گزاری"],
+        ["مخلوق", "خلق شده"], ["غفلت", "بی خبری"], ["مرغزار", "چمنزار"],
+        ["گردون", "آسمان"], ["زار", "ناتوان"], ["خیز", "بلند شو"]
+    ];
+
+    let firstPick = null;
+    let matches = 0;
+
+    function initGame() {
+        const words = data.map(item => item[0]).sort(() => Math.random() - 0.5);
+        const meanings = data.map(item => item[1]).sort(() => Math.random() - 0.5);
+
+        const wPanel = document.getElementById('words-panel');
+        const mPanel = document.getElementById('meanings-panel');
+
+        words.forEach(text => wPanel.appendChild(createBubble(text, 'word')));
+        meanings.forEach(text => mPanel.appendChild(createBubble(text, 'meaning')));
+    }
+
+    function createBubble(text, type) {
+        const div = document.createElement('div');
+        div.className = 'bubble';
+        div.innerText = text;
+        div.dataset.text = text;
+        div.dataset.type = type;
+        div.onclick = () => handlePick(div);
+        return div;
+    }
+
+    function handlePick(el) {
+        if (el.classList.contains('popped') || el.classList.contains('selected')) return;
+
+        el.classList.add('selected');
+
+        if (!firstPick) {
+            firstPick = el;
+        } else {
+            const secondPick = el;
+            checkMatch(firstPick, secondPick);
+            firstPick = null;
+        }
+    }
+
+    function checkMatch(p1, p2) {
+        const word = p1.dataset.type === 'word' ? p1.dataset.text : p2.dataset.text;
+        const meaning = p1.dataset.type === 'meaning' ? p1.dataset.text : p2.dataset.text;
+
+        const isCorrect = data.find(pair => pair[0] === word && pair[1] === meaning);
+
+        if (isCorrect) {
+            p1.classList.add('popped');
+            p2.classList.add('popped');
+            matches++;
+            if (matches === data.length) document.getElementById('message').innerText = "آفرین! 🎉";
+        } else {
+            setTimeout(() => {
+                p1.classList.remove('selected');
+                p2.classList.remove('selected');
+            }, 500);
+        }
+    }
+
+    initGame();
+</script>
+</body>
+</html>
+
